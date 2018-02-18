@@ -3,7 +3,7 @@
 The BeagleBone comes with Debian Jessie preinstalled. Older models had a 2 Gb eMMC memory with Ångström Linux, but the current versions come with 4 Gb eMMC and run Debian Linux by default. The official image includes a desktop environment and lots of additional software, so there are many unnecessary running processes and little free space left in the eMMC. In this project a lightweight, console-only Debian Jessie image has been used instead.
 
 The install process is very simple, just download the image 9.3 of 1GB and write it to a microSD card, using the Linux dd command:
-
+**RRRRRRRREVISAR ENLACE**
 ```ruby
 user@pc:~$ wget https://rcn-ee.com/rootfs/2018-02-09/elinux/debian-9.3-console-armhf-2018-02-09.tar.xz
 user@pc:~$ xzcat debian-9.3-console-armhf-2018-02-09.tar.xz | sudo dd of=/dev/sdX
