@@ -5,8 +5,8 @@ The BeagleBone comes with Debian Jessie preinstalled. Older models had a 2 Gb eM
 The install process is very simple, just download the image 9.3 of 1GB and write it to a microSD card, using the Linux dd command:
 
 ```ruby
-user@pc:~$ wget https://rcn-ee.com/rootfs/bb.org/testing/2017-01-15/console/bone-debian-8.7-console-armhf-2017-01-15-2gb.img.xz
-user@pc:~$ xzcat bone-debian-8.7-console-armhf-2017-01-15-2gb.img.xz | sudo dd of=/dev/sdX
+user@pc:~$ wget https://rcn-ee.com/rootfs/2018-02-09/elinux/debian-9.3-console-armhf-2018-02-09.tar.xz
+user@pc:~$ xzcat debian-9.3-console-armhf-2018-02-09.tar.xz | sudo dd of=/dev/sdX
 ```
 
 IMPORTANT: before running the second command, double check that /dev/sdX corresponds to the microSD card.
