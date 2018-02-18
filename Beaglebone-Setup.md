@@ -34,10 +34,12 @@ On some computers, Windows does not correctly recognize the BeagleBone's USB Eth
 
 Now, the BeagleBone should be reachable at 192.168.7.2, with default username debian and password temppwd. If you are using a Linux PC or virtual machine, use ssh:
 
-user@pc:~$ ssh debian@192.168.7.2 
+`user@pc:~$ ssh debian@192.168.7.2 `
+
 On Windows systems, you can connect using PuTTY:
 
-C:\>putty debian@192.168.7.2
+`C:\>putty debian@192.168.7.2`
+
 Optional: flash image to the eMMC
 
 The BeagleBone is now running the OS from the microSD card. In general, it is preferrable to boot from the onboard eMMC memory, thus leaving the microSD free as a removable storage device. To flash the image to the eMMC, log into the BeagleBone and edit the file /boot/uEnv.txt:
@@ -72,98 +74,98 @@ Open the Network Connections control panel (press the Windows Key + R and enter 
 
 Right click on the BeagleBone connection, select "Properties" and double click on "Internet Protocol Version 4 (TCP/IPv4)". Change the IP address (ICS assigns 192.168.137.1 by default) to 192.168.7.1.
 
-# BeagleBone Configuration
-
-In order to access the Internet through the USB connection, SSH into the BeagleBone and issue the following command:
-
-debian@beaglebone:~$ sudo route add default gw 192.168.7.1
-This setting will be lost upon reboot. It can be made permanent, but it is better to leave it as temporary, since it can conflict with the WiFi connection later.
+## BeagleBone Configuration
 
 Open the file /etc/resolv.conf, and edit the nameserver line so it reads:
 
-nameserver 8.8.8.8
+`nameserver 8.8.8.8`
+
 The 8.8.8.8 address corresponds to Google's primary DNS server. If you know the addresses used by your ISP, they can be used instead: just add one nameserver line for each server.
 
-If the Ethernet port is not in use, it will delay the boot process waiting for a DHCP server. In order to accelerate boot, edit the file /etc/network/interfaces, and change the line reading iface eth0 inet dhcp to iface eth0 inet manual. After rebooting the BeagleBone (sudo reboot), Internet connection should work. Check it by updating and upgrading packages, and installing some packages that will be required later:
+If the Ethernet port is not in use, it will delay the boot process waiting for a DHCP server. In order to accelerate boot, edit the file /etc/network/interfaces, and change the line reading iface eth0 inet dhcp to iface eth0 inet manual. After rebooting the BeagleBone (sudo reboot), Internet connection should work. 
+In order to access the Internet through the USB connection, SSH into the BeagleBone and issue the following command:
 
-debian@beaglebone:~$ sudo apt update
-debian@beaglebone:~$ sudo apt dist-upgrade
-debian@beaglebone:~$ sudo apt install wpasupplicant xz-utils gdbserver
-debian@beaglebone:~$ sudo apt-get clean
+`debian@beaglebone:~$ sudo route add default gw 192.168.7.1`
+
+This setting will be lost upon reboot. It can be made permanent, but it is better to leave it as temporary, since it can conflict with the WiFi connection later.
+
+Check it by updating and upgrading packages, and installing some packages that will be required later:
+
+`debian@beaglebone:~$ sudo apt update`
+`debian@beaglebone:~$ sudo apt dist-upgrade`
+`debian@beaglebone:~$ sudo apt install wpasupplicant xz-utils gdbserver`
+`debian@beaglebone:~$ sudo apt-get clean`
+
 Configure the time zone:
 
-debian@beaglebone:~$ sudo dpkg-reconfigure tzdata
+`debian@beaglebone:~$ sudo dpkg-reconfigure tzdata`
+
 Add UseDNS no at the end of /etc/ssh/sshd_config to speedup SSH login.
 
 Enable UARTs 2 and 4 (for connecting the IMUs) by editing the #cape_enable line in /boot/uEnv.txt:
 
-cape_enable=bone_capemgr.enable_partno=BB-UART2,BB-UART4
+`cape_enable=bone_capemgr.enable_partno=BB-UART2,BB-UART4`
+
 Disable HDMI to free some potentially useful pins by uncommenting the #dtb=am335x-boneblack-emmc-overlay.dtb line:
 
-dtb=am335x-boneblack-emmc-overlay.dtb
+`dtb=am335x-boneblack-emmc-overlay.dtb`
+
 After editing the file, reboot and check if /dev/ttyO2 and /dev/ttyO4 are available.
 
-Configure Wireless Networking
+# Configure Wireless Networking
 
-Once the BeagleBone is properly configured, the next step is to configure wireless networking. The BeagleBone supports several WiFi USB dongles. In this project, an Edimax EW-7811Un has been used. This dongle, and in general all models based on the RTL8192Cu chipset, do not work properly with the driver bundled with the BeagleBone kernel. The solution is to compile the driver from source:
+Once the BeagleBone is properly configured, the next step is to configure wireless networking. The BeagleBone supports several WiFi USB dongles, but in this case (BBW) it is not requiered to install them. 
 
-debian@beaglebone:~$ sudo apt install git linux-headers-`uname -r` build-essential dkms
-debian@beaglebone:~$ git clone https://github.com/pvaret/rtl8192cu-fixes.git
-debian@beaglebone:~$ sudo dkms add rtl8192cu-fixes
-debian@beaglebone:~$ sudo dkms install 8192cu/1.10
-debian@beaglebone:~$ sudo depmod -a
-debian@beaglebone:~$ sudo cp rtl8192cu-fixes/blacklist-native-rtl8192.conf /etc/modprobe.d/
-debian@beaglebone:~$ sudo rm -r rtl8192cu-fixes
-In general, the WiFi interface will be named wlan0 or something similar. In newer versions of Debian, network interfaces are given unique names, and this causes problems when the IP address is assigned by a DHCP server. The official solution, which is already implemented by default in our Debian image, is to disable the interface renaming by adding net.ifnames=0 to the kernel command line. However, in some versions there is a bug in a systemd script, and this doesn't work. The solution is to use an (also documented) alternative method:
-
-debian@beaglebone:~$ cd /etc/udev/rules.d
-debian@beaglebone:/etc/udev/rules.d$ sudo ln -s /dev/null 80-net-setup-link.rules
 Now, in order to connect to a WiFi network protected with WPA2, use wpa_passphrase to generate an encrypted passphrase:
 
-debian@beaglebone:~$ wpa_passphrase "example SSID"
+`debian@beaglebone:~$ wpa_passphrase "example SSID"`
+
 enter a password, for instance "example PASS", and it will return:
 
-network={
-        ssid="example SSID"
-        #psk="example PASS"
-        psk=db2be569b637c3e83ee834fe9cc0864a71129f57173c2212c9c367b1bd21697a
-}
-Create a file named /etc/wpa_supplicant/wpa_supplicant.conf and add the following content (with your SSID and psk):
+`network={`
+        `ssid="example SSID"`
+        `#psk="example PASS"`
+        `psk=db2be569b637c3e83ee834fe9cc0864a71129f57173c2212c9c367b1bd21697a`
+`}`
 
-ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev
-update_config=1
+Create a file named `/etc/wpa_supplicant/wpa_supplicant.conf` and add the following content (with your SSID and psk):
 
-network={
-    ssid="example SSID"
-    psk=db2be569b637c3e83ee834fe9cc0864a71129f57173c2212c9c367b1bd21697a
-    proto=RSN
-    key_mgmt=WPA-PSK
-    auth_alg=OPEN
-    pairwise=CCMP
-    id_str="example"
-}
-Then, edit the file /etc/network/interfaces and add the following (change wlan0 to the corresponging interface name if required):
+`ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev`
+`update_config=1`
 
-# Wireless interface
-allow-hotplug wlan0
-iface wlan0 inet manual
-    wpa-roam /etc/wpa_supplicant/wpa_supplicant.conf
+`network={`
+    `ssid="example SSID"`
+    `psk=db2be569b637c3e83ee834fe9cc0864a71129f57173c2212c9c367b1bd21697a`
+    `proto=RSN`
+    `key_mgmt=WPA-PSK`
+    `auth_alg=OPEN`
+    `pairwise=CCMP`
+    `id_str="example"`
+`}`
 
-iface default inet dhcp
-In case you want to use a static IP address, for instance 192.168.137.100:
+Then, edit the file `/etc/network/interfaces` and add the following (change wlan0 to the corresponging interface name if required):
 
-# Wireless interface
-allow-hotplug wlan0
-iface wlan0 inet manual
-    wpa-roam /etc/wpa_supplicant/wpa_supplicant.conf
+`# Wireless interface`
+`allow-hotplug wlan0`
+`iface wlan0 inet manual`
+    `wpa-roam /etc/wpa_supplicant/wpa_supplicant.conf`
 
-iface example inet static   
-    address 192.168.137.100
-    netmask 255.255.255.0
-    network 192.168.137.0
-    gateway 192.168.137.1
+`iface default inet dhcp`
+`In case you want to use a static IP address, for instance 192.168.137.100:`
 
-iface default inet dhcp
+`# Wireless interface`
+`allow-hotplug wlan0`
+`iface wlan0 inet manual`
+    `wpa-roam /etc/wpa_supplicant/wpa_supplicant.conf`
+
+`iface example inet static   `
+    `address 192.168.137.100`
+    `netmask 255.255.255.0`
+    `network 192.168.137.0`
+    `gateway 192.168.137.1`
+
+`iface default inet dhcp`
+
 Where the gateway is the router address, or that of the host PC in case you are using a shared Internet connection.
 
 Reboot the BeagleBone, and try to SSH to the new IP address to verify that everything is working properly.
