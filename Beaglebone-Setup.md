@@ -4,8 +4,10 @@ The BeagleBone comes with Debian Jessie preinstalled. Older models had a 2 Gb eM
 
 The install process is very simple, just download the image 9.3 of 1GB and write it to a microSD card, using the Linux dd command:
 
-`user@pc:~$ wget https://rcn-ee.com/rootfs/bb.org/testing/2017-01-15/console/bone-debian-8.7-console-armhf-2017-01-15-2gb.img.xz`
-`user@pc:~$ xzcat bone-debian-8.7-console-armhf-2017-01-15-2gb.img.xz | sudo dd of=/dev/sdX`
+```ruby
+user@pc:~$ wget https://rcn-ee.com/rootfs/bb.org/testing/2017-01-15/console/bone-debian-8.7-console-armhf-2017-01-15-2gb.img.xz
+user@pc:~$ xzcat bone-debian-8.7-console-armhf-2017-01-15-2gb.img.xz | sudo dd of=/dev/sdX
+```
 
 IMPORTANT: before running the second command, double check that /dev/sdX corresponds to the microSD card.
 
@@ -33,32 +35,36 @@ On some computers, Windows does not correctly recognize the BeagleBone's USB Eth
 ## SSH into the BeagleBone
 
 Now, the BeagleBone should be reachable at 192.168.7.2, with default username debian and password temppwd. If you are using a Linux PC or virtual machine, use ssh:
-
-`user@pc:~$ ssh debian@192.168.7.2 `
-
+```ruby
+user@pc:~$ ssh debian@192.168.7.2 
+```
 On Windows systems, you can connect using PuTTY:
-
-`C:\>putty debian@192.168.7.2`
+```ruby
+C:\>putty debian@192.168.7.2
+```
 
 Optional: flash image to the eMMC
 
 The BeagleBone is now running the OS from the microSD card. In general, it is preferrable to boot from the onboard eMMC memory, thus leaving the microSD free as a removable storage device. To flash the image to the eMMC, log into the BeagleBone and edit the file /boot/uEnv.txt:
 
-`user@pc:~$ ssh debian@192.168.7.2`
+```ruby
+user@pc:~$ ssh debian@192.168.7.2
 
-`debian@beaglebone:~$ sudo nano /boot/uEnv.txt`
-
+debian@beaglebone:~$ sudo nano /boot/uEnv.txt
+```
 Towards the end of the file, there is a line reading `#cmdline=init=/opt/scripts/tools/eMMC/init-eMMC-flasher-v3.sh`. Uncomment it by deleting the leading # symbol, close the file (CTRL + X, select Yes), and reboot the BeagleBone:
-
-`debian@beaglebone:~$ sudo reboot`
+```ruby
+debian@beaglebone:~$ sudo reboot
+```
 
 After a few seconds, the four user LEDs will start flashing in a Knight Rider pattern. When the LEDs shut down, remove the microSD and reboot again. This time the BeagleBone should boot from the eMMC.
 
 If you prefer not to flash the eMMC and boot always from the microSD, it is a good idea to expand its main partition to fill the whole card:
-
-`debian@beaglebone:~$ cd /opt/scripts/tools/`
-`debian@beaglebone:~$ sudo ./grow_partition.sh`
-`debian@beaglebone:~$ sudo reboot`
+```ruby
+debian@beaglebone:~$ cd /opt/scripts/tools/
+debian@beaglebone:~$ sudo ./grow_partition.sh
+debian@beaglebone:~$ sudo reboot
+```
 
 # Connecting the BeagleBone to the Internet
 
@@ -72,45 +78,49 @@ In general, the USB network interface will appear in the PC as usb0, but it is n
 
 Open the Network Connections control panel (press the Windows Key + R and enter ncpa.cpl). Then, right click on the Internet adapter, select "Properties" and open the "Sharing" tab. Enable "Allow other network users to connect through this computer's Internet connection". If there is more than one additional network adapter, a "Home networking connection" drop-down list will be presented. Select the BeagleBone adapter (the one presentd in the Control Panel as "Linux USB Ethernet/RNDIS Gadget").
 
-Right click on the BeagleBone connection, select "Properties" and double click on "Internet Protocol Version 4 (TCP/IPv4)". Change the IP address (ICS assigns 192.168.137.1 by default) to 192.168.7.1.
+Right click on the BeagleBone connection, select "Properties" and double click on "Internet Protocol Version 4 (TCP/IPv4)". Change the IP address (ICS assigns 192.168.137.1 by default) to 192.168.7.1 and the red submask 255.255.255.0 or 255.255.255.252.
 
 ## BeagleBone Configuration
 
-Open the file /etc/resolv.conf, and edit the nameserver line so it reads:
-
-`nameserver 8.8.8.8`
+Open the file `/etc/resolv.conf`, and edit the nameserver line so it reads:
+```ruby
+nameserver 8.8.8.8
+```
 
 The 8.8.8.8 address corresponds to Google's primary DNS server. If you know the addresses used by your ISP, they can be used instead: just add one nameserver line for each server.
 
 If the Ethernet port is not in use, it will delay the boot process waiting for a DHCP server. In order to accelerate boot, edit the file /etc/network/interfaces, and change the line reading iface eth0 inet dhcp to iface eth0 inet manual. After rebooting the BeagleBone (sudo reboot), Internet connection should work. 
 In order to access the Internet through the USB connection, SSH into the BeagleBone and issue the following command:
-
-`debian@beaglebone:~$ sudo route add default gw 192.168.7.1`
+```ruby
+debian@beaglebone:~$ sudo route add default gw 192.168.7.1
+```
 
 This setting will be lost upon reboot. It can be made permanent, but it is better to leave it as temporary, since it can conflict with the WiFi connection later.
 
 Check it by updating and upgrading packages, and installing some packages that will be required later:
-
-`debian@beaglebone:~$ sudo apt update`
-`debian@beaglebone:~$ sudo apt dist-upgrade`
-`debian@beaglebone:~$ sudo apt install wpasupplicant xz-utils gdbserver`
-`debian@beaglebone:~$ sudo apt-get clean`
+```ruby
+debian@beaglebone:~$ sudo apt update
+debian@beaglebone:~$ sudo apt dist-upgrade
+debian@beaglebone:~$ sudo apt install wpasupplicant xz-utils gdbserver
+debian@beaglebone:~$ sudo apt-get clean
+```
 
 Configure the time zone:
+```ruby
+debian@beaglebone:~$ sudo dpkg-reconfigure tzdata
+```
 
-`debian@beaglebone:~$ sudo dpkg-reconfigure tzdata`
+Add UseDNS no at the end of `/etc/ssh/sshd_config` to speedup SSH login.
 
-Add UseDNS no at the end of /etc/ssh/sshd_config to speedup SSH login.
-
-Enable UARTs 2 and 4 (for connecting the IMUs) by editing the #cape_enable line in /boot/uEnv.txt:
-
-`cape_enable=bone_capemgr.enable_partno=BB-UART2,BB-UART4`
-
+Enable UARTs 2 and 4 (for connecting the IMUs) by editing the #cape_enable line in `/boot/uEnv.txt`:
+```ruby
+cape_enable=bone_capemgr.enable_partno=BB-UART2,BB-UART4
+```
 Disable HDMI to free some potentially useful pins by uncommenting the #dtb=am335x-boneblack-emmc-overlay.dtb line:
-
-`dtb=am335x-boneblack-emmc-overlay.dtb`
-
-After editing the file, reboot and check if /dev/ttyO2 and /dev/ttyO4 are available.
+```ruby
+dtb=am335x-boneblack-emmc-overlay.dtb
+```
+After editing the file, reboot and check if `/dev/ttyO2` and `/dev/ttyO4` are available.
 
 # Configure Wireless Networking
 
@@ -118,53 +128,60 @@ Once the BeagleBone is properly configured, the next step is to configure wirele
 
 Now, in order to connect to a WiFi network protected with WPA2, use wpa_passphrase to generate an encrypted passphrase:
 
-`debian@beaglebone:~$ wpa_passphrase "example SSID"`
+```ruby
+debian@beaglebone:~$ wpa_passphrase "example SSID"
+```
 
 enter a password, for instance "example PASS", and it will return:
+```ruby
+network={
+        ssid="example SSID"
+        #psk="example PASS"
+        psk=db2be569b637c3e83ee834fe9cc0864a71129f57173c2212c9c367b1bd21697a
+}
+```
 
-`network={`
-        `ssid="example SSID"`
-        `#psk="example PASS"`
-        `psk=db2be569b637c3e83ee834fe9cc0864a71129f57173c2212c9c367b1bd21697a`
-`}`
 
 Create a file named `/etc/wpa_supplicant/wpa_supplicant.conf` and add the following content (with your SSID and psk):
+```ruby
+ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev
+update_config=1
 
-`ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev`
-`update_config=1`
-
-`network={`
-    `ssid="example SSID"`
-    `psk=db2be569b637c3e83ee834fe9cc0864a71129f57173c2212c9c367b1bd21697a`
-    `proto=RSN`
-    `key_mgmt=WPA-PSK`
-    `auth_alg=OPEN`
-    `pairwise=CCMP`
-    `id_str="example"`
-`}`
-
+network={
+    ssid="example SSID"
+    psk=db2be569b637c3e83ee834fe9cc0864a71129f57173c2212c9c367b1bd21697a
+    proto=RSN
+    key_mgmt=WPA-PSK
+    auth_alg=OPEN
+    pairwise=CCMP
+    id_str="example"
+}
+```
 Then, edit the file `/etc/network/interfaces` and add the following (change wlan0 to the corresponging interface name if required):
+```ruby
+# Wireless interface
+allow-hotplug wlan0
+iface wlan0 inet manual
+    wpa-roam /etc/wpa_supplicant/wpa_supplicant.conf
 
-`# Wireless interface`
-`allow-hotplug wlan0`
-`iface wlan0 inet manual`
-    `wpa-roam /etc/wpa_supplicant/wpa_supplicant.conf`
+iface default inet dhcp
+```
+In case you want to use a static IP address, for instance 192.168.137.100:
 
-`iface default inet dhcp`
-`In case you want to use a static IP address, for instance 192.168.137.100:`
+```ruby
+# Wireless interface
+allow-hotplug wlan0
+iface wlan0 inet manual
+    wpa-roam /etc/wpa_supplicant/wpa_supplicant.conf
 
-`# Wireless interface`
-`allow-hotplug wlan0`
-`iface wlan0 inet manual`
-    `wpa-roam /etc/wpa_supplicant/wpa_supplicant.conf`
+iface example inet static   
+    address 192.168.137.100
+    netmask 255.255.255.0
+    network 192.168.137.0
+    gateway 192.168.137.1
 
-`iface example inet static   `
-    `address 192.168.137.100`
-    `netmask 255.255.255.0`
-    `network 192.168.137.0`
-    `gateway 192.168.137.1`
-
-`iface default inet dhcp`
+iface default inet dhcp
+```
 
 Where the gateway is the router address, or that of the host PC in case you are using a shared Internet connection.
 
